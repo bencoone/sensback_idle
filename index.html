@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sensbach: Legenden des Leerlaufs</title>
+  <style>
+    :root {
+      --bg: #1d140d;
+      --wood: #3a2616;
+      --wood-light: #5a3b1f;
+      --metal: #6f7a88;
+      --parchment: #f2e5c6;
+      --parchment-dark: #d8c29b;
+      --accent: #d9a441;
+      --accent-soft: #f6d88b;
+      --danger: #d85b5b;
+      --success: #6fc276;
+      --ink: #2c1b0e;
+      --shadow: rgba(0,0,0,0.4);
+      --scale: 1;
+      --motion: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #2f2012 0%, #1a120c 60%, #120c08 100%);
+      color: var(--parchment);
+      transform: scale(var(--scale));
+      transform-origin: top left;
+      transition: transform 0.2s ease;
+    }
+
+    body.reduce-motion * {
+      transition-duration: 0.001s !important;
+      animation-duration: 0.001s !important;
+    }
+
+    #app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: linear-gradient(90deg, #3b2616, #2b1b0f);
+      border-bottom: 3px solid var(--accent);
+      padding: 10px 16px;
+      box-shadow: 0 4px 10px var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .topbar-section {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .resource-pill {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .resource-pill span {
+      color: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    .resource-pill svg,
+    .card svg {
+      width: 18px;
+      height: 18px;
+      vertical-align: middle;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.2fr);
+      gap: 16px;
+      padding: 16px;
+      flex: 1;
+    }
+
+    @media (max-width: 980px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: linear-gradient(180deg, var(--wood), #2b1a0d);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 6px 16px var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: var(--accent-soft);
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 10px;
+    }
+
+    .village-canvas {
+      width: 100%;
+      height: 260px;
+      background: linear-gradient(180deg, #3b2a18, #1f140b);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .tile {
+      background: linear-gradient(145deg, #3f2c1a, #2b1a0d);
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 8px;
+      min-height: 80px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .tile.good {
+      border-color: rgba(111, 194, 118, 0.6);
+      box-shadow: 0 0 12px rgba(111, 194, 118, 0.2);
+    }
+
+    .tile.wait {
+      border-color: rgba(217, 164, 65, 0.6);
+      box-shadow: 0 0 12px rgba(217, 164, 65, 0.2);
+    }
+
+    .tile.blocked {
+      border-color: rgba(216, 91, 91, 0.6);
+      box-shadow: 0 0 12px rgba(216, 91, 91, 0.2);
+    }
+
+    .tile::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.08), transparent);
+      pointer-events: none;
+    }
+
+    .tile h4 {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--accent-soft);
+    }
+
+    .tile small {
+      color: rgba(255,255,255,0.7);
+    }
+
+    .main-action {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      background: linear-gradient(180deg, #f7d98c, #c3933c);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      color: #2b1a0d;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 4px 10px rgba(0,0,0,0.3);
+      transition: transform 0.1s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn.secondary {
+      background: linear-gradient(180deg, #9fb0c0, #6f7a88);
+      color: #1b140d;
+    }
+
+    .btn.danger {
+      background: linear-gradient(180deg, #f18b8b, #c05353);
+      color: #240b0b;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      flex: 1 1 90px;
+      background: rgba(0,0,0,0.4);
+      color: var(--parchment);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #2b1a0d;
+      font-weight: 700;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .card {
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 10px;
+      border-radius: 10px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .card.good {
+      border-color: rgba(111, 194, 118, 0.6);
+    }
+
+    .card.blocked {
+      border-color: rgba(216, 91, 91, 0.6);
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .card .meta {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.7);
+    }
+
+    .inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .log {
+      max-height: 160px;
+      overflow: auto;
+      font-size: 0.8rem;
+      background: rgba(0,0,0,0.35);
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(0,0,0,0.7);
+      padding: 10px 14px;
+      border-radius: 10px;
+      color: var(--parchment);
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.3s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10;
+    }
+
+    .modal {
+      background: var(--parchment);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+    }
+
+    .modal h3 {
+      margin-top: 0;
+    }
+
+    .modal textarea,
+    .modal input,
+    .panel textarea,
+    .panel input,
+    .panel select {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #b9a67f;
+      padding: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .tooltip {
+      position: relative;
+      cursor: help;
+    }
+
+    .tooltip:hover::after {
+      content: attr(data-tip);
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      background: rgba(0,0,0,0.85);
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 6px;
+      white-space: pre-line;
+      z-index: 3;
+      font-size: 0.75rem;
+      max-width: 240px;
+    }
+
+    .progress {
+      width: 100%;
+      background: rgba(0,0,0,0.4);
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #8bd26a, #4aa44b);
+    }
+
+    .season-tag {
+      background: rgba(0,0,0,0.3);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--accent-soft);
+    }
+
+    .buff-tag {
+      background: rgba(0,0,0,0.3);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+    }
+
+    .start-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+    }
+
+    .tutorial-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+
+    .tutorial-card {
+      background: var(--parchment);
+      color: var(--ink);
+      padding: 16px;
+      border-radius: 14px;
+      max-width: 420px;
+      position: relative;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+    }
+
+    .tutorial-progress {
+      font-size: 0.8rem;
+      color: #6b4a24;
+      margin-bottom: 6px;
+    }
+
+    .tutorial-arrow {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      background: var(--accent);
+      clip-path: polygon(0 50%, 100% 0, 100% 100%);
+      animation: pulse 1.2s infinite;
+    }
+
+    .tutorial-highlight {
+      position: absolute;
+      border: 2px dashed var(--accent-soft);
+      border-radius: 14px;
+      box-shadow: 0 0 18px rgba(246, 216, 139, 0.6);
+      animation: pulse 1.3s infinite;
+      pointer-events: none;
+    }
+
+    .hint-box {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .advisor {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .advisor-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at top, #f7d98c, #8b6a2d);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: #2b1a0d;
+    }
+
+    .shake {
+      animation: shake 0.4s;
+    }
+
+    @keyframes shake {
+      0% { transform: translate(0); }
+      25% { transform: translate(-4px, 2px); }
+      50% { transform: translate(4px, -2px); }
+      75% { transform: translate(-3px, 1px); }
+      100% { transform: translate(0); }
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 0.7; }
+    }
+
+    .start-card {
+      background: var(--parchment);
+      color: var(--ink);
+      max-width: 720px;
+      padding: 20px;
+      border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+
+    .start-card h1 {
+      margin-top: 0;
+    }
+
+    .start-card a {
+      color: #8b1f1f;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .small {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.7);
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .inventory {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+
+    .reward {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .warning {
+      color: var(--danger);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="topbar-section" id="resourceBar"></div>
+    <div class="topbar-section">
+      <div class="season-tag" id="seasonTag"></div>
+      <div class="buff-tag" id="buffTag"></div>
+    </div>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Dorf Sensbach</h2>
+        <div class="small" id="population">Bewohner: 12</div>
+      </div>
+      <div class="hint-box" id="hintBox"></div>
+      <div class="main-action">
+        <button class="btn" id="mainClick">Anpacken!</button>
+        <div class="small" id="quip">"Sensbach liegt irgendwo zwischen Hoffnung und Wegbeschreibung."</div>
+      </div>
+      <canvas class="village-canvas" id="villageCanvas" width="900" height="300" aria-label="Dorfansicht"></canvas>
+      <div class="map-grid" id="villageGrid"></div>
+      <div class="log" id="log"></div>
+    </section>
+    <section class="panel">
+      <div class="tabs" id="tabs"></div>
+      <div id="tabContents"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<div class="start-overlay" id="startOverlay">
+  <div class="start-card">
+    <h1>Willkommen in Sensbach</h1>
+    <p>Im Herzen Aventuriens liegt ein Fleck, den selbst Landkarten meiden: Sensbach. Hier startet deine Legende. Baue das Dorf aus Staub, Gänsefedern und purem Trotz zu einer strahlenden Metropole aus… nun ja, Brettern. Viel Bretter. Und Bier.</p>
+    <ul>
+      <li>Space = Anpacken, 1–9 Tabs, A = Smart Buy, Esc = schließt Modals</li>
+      <li>S = Export, I = Import, Autosave alle 5 Sekunden</li>
+    </ul>
+    <p><a id="startReset">Alles zurücksetzen</a> (für die ganz Mutigen)</p>
+    <button class="btn" id="startButton">Los geht’s!</button>
+  </div>
+</div>
+
+<div class="tutorial-overlay" id="tutorialOverlay">
+  <div class="tutorial-highlight" id="tutorialHighlight"></div>
+  <div class="tutorial-card" id="tutorialCard">
+    <div class="tutorial-progress" id="tutorialProgress">Schritt 1/8</div>
+    <div class="advisor">
+      <div class="advisor-avatar">Ö</div>
+      <div>
+        <strong>Opa Örnst:</strong>
+        <div id="tutorialText"></div>
+      </div>
+    </div>
+    <div class="inline" style="margin-top: 10px;">
+      <button class="btn" id="tutorialNext">Weiter</button>
+      <button class="btn secondary" id="tutorialSkip">Überspringen</button>
+    </div>
+  </div>
+  <div class="tutorial-arrow" id="tutorialArrow"></div>
+</div>
+
+<script>
+  const SAVE_KEY = "sensbach_idle_save";
+  const SAVE_VERSION = 1;
+
+  const resources = [
+    { key: "ruhm", label: "Ruhm" },
+    { key: "holz", label: "Holz" },
+    { key: "bretter", label: "Bretter" },
+    { key: "stein", label: "Stein" },
+    { key: "erz", label: "Erz" },
+    { key: "schwefel", label: "Schwefel" },
+    { key: "kraeuter", label: "Kräuter" },
+    { key: "alchemie", label: "Alchemie" },
+    { key: "getreide", label: "Getreide" },
+    { key: "wasser", label: "Wasser" },
+    { key: "bier", label: "Bier" },
+    { key: "gold", label: "Gold" },
+    { key: "moral", label: "Moral" },
+    { key: "verteidigung", label: "Verteidigung" },
+    { key: "fundstuecke", label: "Fundstücke" }
+  ];
+
+  const seasons = [
+    { name: "Frühling", mod: { getreide: 1.2, kraeuter: 1.1 }, flavor: "Alles sprießt, sogar die Ausreden." },
+    { name: "Sommer", mod: { holz: 1.1, wasser: 0.9 }, flavor: "Schwitziger Erfolg und warme Biere." },
+    { name: "Herbst", mod: { getreide: 1.3, bier: 1.2 }, flavor: "Erntezeit, Sensbach tanzt." },
+    { name: "Winter", mod: { holz: 0.9, stein: 0.9 }, flavor: "Kalte Nächte, warme Geschichten." }
+  ];
+
+  const buildingData = [
+    { id: "lagerfeuer", name: "Lagerfeuer", baseCost: { holz: 10 }, produces: { moral: 0.1 }, desc: "Hält die Dorfbewohner warm und die Geschichten heiß." },
+    { id: "holzfaeller", name: "Holzfäller", baseCost: { ruhm: 10 }, produces: { holz: 0.6 }, desc: "Fällt Bäume, fällt Entscheidungen." },
+    { id: "saegewerk", name: "Sägewerk", baseCost: { holz: 50, stein: 20 }, consumes: { holz: 0.8 }, produces: { bretter: 0.5 }, desc: "Aus Holz wird Fortschritt." },
+    { id: "brunnen", name: "Brunnen", baseCost: { holz: 20, stein: 30 }, produces: { wasser: 0.5 }, desc: "Wasser für alle, Gerüchte kostenlos." },
+    { id: "felder", name: "Felder", baseCost: { holz: 30, wasser: 10 }, produces: { getreide: 0.6 }, desc: "Die Ähre macht die Ehre." },
+    { id: "brauerei", name: "Brauerei", baseCost: { bretter: 50, wasser: 30 }, consumes: { getreide: 0.6, wasser: 0.4 }, produces: { bier: 0.4, moral: 0.1 }, desc: "Bier macht Mut und Umsatz." },
+    { id: "steinbruch", name: "Steinbruch", baseCost: { ruhm: 30 }, produces: { stein: 0.5 }, desc: "Harte Arbeit für harte Kanten." },
+    { id: "mine", name: "Mine", baseCost: { stein: 60, bretter: 40 }, produces: { erz: 0.4 }, desc: "Hier wird gegraben, bis die Ohren klingeln." },
+    { id: "schmiede", name: "Schmiede", baseCost: { erz: 40, stein: 40 }, consumes: { erz: 0.5 }, produces: { verteidigung: 0.4 }, desc: "Formt Werkzeuge und Gerüchte über Heldentaten." },
+    { id: "schwefelgrube", name: "Schwefelgrube", baseCost: { stein: 80, bretter: 30 }, produces: { schwefel: 0.3 }, desc: "Riecht streng, wirkt stark." },
+    { id: "alchemielabor", name: "Alchemistenlabor", baseCost: { schwefel: 25, kraeuter: 25 }, consumes: { schwefel: 0.3, kraeuter: 0.3 }, produces: { alchemie: 0.3 }, desc: "Von Kräutertee zu Heldentrank." },
+    { id: "palisade", name: "Palisade", baseCost: { bretter: 80, stein: 20 }, produces: { verteidigung: 0.6 }, desc: "Besser als gar keine Mauer." },
+    { id: "wachturm", name: "Wachturm", baseCost: { bretter: 60, stein: 60 }, produces: { verteidigung: 0.8 }, desc: "Von oben sieht man mehr, vor allem mehr Goblins." },
+    { id: "fallensteller", name: "Fallensteller", baseCost: { holz: 50, kraeuter: 10 }, produces: { kraeuter: 0.4 }, desc: "Fallen für Tiere, Pflanzen für Tränke." },
+    { id: "marktplatz", name: "Marktplatz", baseCost: { bretter: 120, stein: 70 }, produces: { gold: 0.4 }, desc: "Hier wird gehandelt, geredet und über Preise gelästert." },
+    { id: "rathaus", name: "Rathaus", baseCost: { bretter: 150, stein: 150, ruhm: 300 }, produces: { moral: 0.4, ruhm: 0.2 }, desc: "Das Herz des Dorfes und der Ort für Diskussionen." },
+    { id: "taverne", name: "Taverne", baseCost: { bretter: 100, bier: 50 }, consumes: { bier: 0.3 }, produces: { moral: 0.5, ruhm: 0.3 }, desc: "Der Ort, an dem Helden entstehen (und Schulden auch)." },
+    { id: "gildenhaus", name: "Gildenhaus", baseCost: { bretter: 200, gold: 80 }, produces: { gold: 0.6, ruhm: 0.2 }, desc: "Professionelle Abenteuer mit Stempel." }
+  ];
+
+  const heroData = [
+    { id: "alida", name: "Alida die Listige", role: "Markt" },
+    { id: "brum", name: "Brum der Bärenstarke", role: "Wehr" },
+    { id: "celine", name: "Céline vom Kräuterrand", role: "Alchemie" },
+    { id: "doran", name: "Doran der Diplomat", role: "Moral" },
+    { id: "erva", name: "Erva die Flinke", role: "Produktion" }
+  ];
+
+  const prestigeNodes = Array.from({ length: 25 }, (_, i) => ({
+    id: `node_${i + 1}`,
+    name: `Legende ${i + 1}`,
+    branch: ["Handwerk", "Handel", "Wehr", "Braukunst"][i % 4],
+    cost: 1 + Math.floor(i / 3),
+    effect: `+${(i % 5 + 1) * 2}% ${["Produktion", "Markt", "Verteidigung", "Bierlaune"][i % 4]}`
+  }));
+
+  const upgradeData = [];
+  const upgradeCategories = ["Klick", "Idle", "Gebäude", "Lager", "Markt", "Moral", "Combat", "Alchemie", "Automation", "QoL"];
+  let upgradeId = 1;
+  upgradeCategories.forEach((cat) => {
+    for (let i = 0; i < 6; i += 1) {
+      upgradeData.push({
+        id: `up_${upgradeId++}`,
+        name: `${cat}-Upgrade ${i + 1}`,
+        category: cat,
+        desc: `${cat} wird verbessert. Sensbach nickt zustimmend.`,
+        cost: { ruhm: 50 + i * 30, gold: i * 10 },
+        effect: { target: cat, multiplier: 1 + (i + 1) * 0.05 }
+      });
+    }
+  });
+
+  const questTemplates = {
+    main: [
+      { id: "main_1", title: "Ein Dorf, viele Bretter", goal: { bretter: 200 }, reward: { ruhm: 150, gold: 50 } },
+      { id: "main_2", title: "Der erste Rat", goal: { rathaus: 1 }, reward: { moral: 20, ruhm: 200 } },
+      { id: "main_3", title: "Marktgeflüster", goal: { gold: 200 }, reward: { ruhm: 300, bier: 50 } }
+    ],
+    side: [
+      { id: "side_1", title: "Holznot", goal: { holz: 150 }, reward: { bretter: 50 } },
+      { id: "side_2", title: "Steine schleppen", goal: { stein: 120 }, reward: { verteidigung: 10 } },
+      { id: "side_3", title: "Kräuterkunde", goal: { kraeuter: 80 }, reward: { alchemie: 30 } }
+    ]
+  };
+
+  const eventData = [
+    {
+      title: "Ein reisender Barde",
+      text: "Ein Barde will Sensbach besingen. Doch er kostet Bier.",
+      choices: [
+        { text: "Gib ihm Bier", effect: (state) => { spendResource(state, "bier", 20); gainResource(state, "ruhm", 40); addLog("Der Barde singt. Sensbach klingt plötzlich berühmt."); } },
+        { text: "Schick ihn weiter", effect: (state) => { gainResource(state, "gold", 20); addLog("Der Barde geht, aber lässt eine Münze fallen."); } }
+      ]
+    },
+    {
+      title: "Goblins im Gemüsegarten",
+      text: "Die Goblins knabbern dein Getreide. Was tun?",
+      choices: [
+        { text: "Vertreibe sie", effect: (state) => { spendResource(state, "verteidigung", 10); gainResource(state, "moral", 5); addLog("Goblins fliehen vor deinem heldenhaften Geschrei."); } },
+        { text: "Besteche sie", effect: (state) => { spendResource(state, "bier", 10); gainResource(state, "gold", 15); addLog("Goblins nehmen Bier und geben Gold. Fairer Handel."); } }
+      ]
+    },
+    {
+      title: "Feld der Wunder",
+      text: "Ein Feld glänzt ungewöhnlich. Die Ernte scheint magisch.",
+      choices: [
+        { text: "Ernte sofort", effect: (state) => { gainResource(state, "getreide", 80); addLog("Die Ernte ist riesig, aber der Boden ist erschöpft."); } },
+        { text: "Segne das Feld", effect: (state) => { gainResource(state, "moral", 10); gainResource(state, "kraeuter", 30); addLog("Ein Duft von Kräutern erfüllt Sensbach."); } }
+      ]
+    }
+  ];
+
+  const achievements = Array.from({ length: 80 }, (_, i) => ({
+    id: `ach_${i + 1}`,
+    name: `Meilenstein ${i + 1}`,
+    desc: `Sammle ${formatNumber(100 * (i + 1))} Ruhm insgesamt.`,
+    threshold: 100 * (i + 1),
+    unlocked: false
+  }));
+
+  const quips = [
+    "Sensbach: Wo selbst die Kühe Quests verteilen.",
+    "Ein kleines Dorf, ein großer Steuerbescheid.",
+    "Hier beginnt jede Legende mit Holzsplittern.",
+    "Bier ist flüssiger Mut. Und auch flüssige Bilanz.",
+    "Die Goblins? Ach, die sind nur fehlgeleitete Händler.",
+    "Wenn ein Aventurier sagt \"gleich\", sind das drei Jahreszeiten."
+  ];
+
+  const tabs = [
+    "Dorf", "Gebäude", "Upgrades", "Markt", "Quests", "Helden", "Verteidigung", "Prestige", "Achievements", "Stats", "Einstellungen"
+  ];
+
+  const tutorialSteps = [
+    {
+      text: "Willkommen in Sensbach! Klick auf „Anpacken!“, damit dein Ruhm wächst.",
+      selector: "#mainClick",
+      done: () => state.stats.totalClicks >= 1
+    },
+    {
+      text: "Gut! Ruhm kann man nicht essen, aber Häuser bauen. Öffne den Gebäude-Tab.",
+      selector: ".tab-btn:nth-child(2)",
+      done: () => activeTab === 1
+    },
+    {
+      text: "Baue deinen ersten Holzfäller. Holz wächst (noch) nicht von selbst.",
+      selector: "[data-building='holzfaeller']",
+      done: () => (state.buildings.holzfaeller?.level || 0) >= 2
+    },
+    {
+      text: "Ein Sägewerk macht aus Holz Fortschritt. Bau eins, sobald es geht.",
+      selector: "[data-building='saegewerk']",
+      done: () => (state.buildings.saegewerk?.level || 0) >= 1
+    },
+    {
+      text: "Der Markt bringt Gold. Schau vorbei, wenn du bereit bist.",
+      selector: ".tab-btn:nth-child(4)",
+      done: () => activeTab === 3
+    },
+    {
+      text: "Goblins kommen IMMER ungelegen. Verteidigung ist kein Luxus.",
+      selector: ".tab-btn:nth-child(7)",
+      done: () => activeTab === 6
+    },
+    {
+      text: "Prestige: Legenden von Sensbach. Für spätere Helden!",
+      selector: ".tab-btn:nth-child(8)",
+      done: () => activeTab === 7
+    },
+    {
+      text: "Du bist bereit. Sensbach zählt auf dich!",
+      selector: "#mainClick",
+      done: () => state.totalRuhm >= 100
+    }
+  ];
+
+  const stateDefaults = () => ({
+    saveVersion: SAVE_VERSION,
+    time: Date.now(),
+    resources: Object.fromEntries(resources.map(r => [r.key, 0])),
+    totalRuhm: 0,
+    clicks: 0,
+    buildings: Object.fromEntries(buildingData.map(b => [b.id, { level: b.id === "lagerfeuer" || b.id === "holzfaeller" ? 1 : 0 }])),
+    upgrades: {},
+    heroes: Object.fromEntries(heroData.map(h => [h.id, { recruited: false, level: 1, exp: 0, gear: [null, null, null] }])),
+    market: {
+      prices: Object.fromEntries(resources.map(r => [r.key, 1 + Math.random()]))
+    },
+    quests: {
+      main: questTemplates.main.map(q => ({ ...q, completed: false })),
+      side: questTemplates.side.map(q => ({ ...q, completed: false })),
+      daily: []
+    },
+    seasonIndex: 0,
+    seasonTime: 0,
+    combat: {
+      wave: 1,
+      timer: 60,
+      damage: 0,
+      bossEvery: 5,
+      repairs: 0
+    },
+    prestige: {
+      points: 0,
+      spent: 0,
+      unlocked: {}
+    },
+    achievements: achievements.map(a => ({ ...a })),
+    settings: {
+      uiScale: 1,
+      reducedMotion: false
+    },
+    tutorial: {
+      step: 0,
+      active: true,
+      hintsDisabled: false
+    },
+    stats: {
+      totalClicks: 0,
+      totalTrades: 0,
+      totalEvents: 0,
+      totalWaves: 0
+    }
+  });
+
+  let state = stateDefaults();
+  let activeTab = 0;
+
+  const resourceBar = document.getElementById("resourceBar");
+  const seasonTag = document.getElementById("seasonTag");
+  const buffTag = document.getElementById("buffTag");
+  const villageGrid = document.getElementById("villageGrid");
+  const logEl = document.getElementById("log");
+  const tabsEl = document.getElementById("tabs");
+  const tabContents = document.getElementById("tabContents");
+  const toastEl = document.getElementById("toast");
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const modalContent = document.getElementById("modalContent");
+  const startOverlay = document.getElementById("startOverlay");
+  const startButton = document.getElementById("startButton");
+  const startReset = document.getElementById("startReset");
+  const mainClick = document.getElementById("mainClick");
+  const quipEl = document.getElementById("quip");
+  const populationEl = document.getElementById("population");
+  const hintBox = document.getElementById("hintBox");
+  const villageCanvas = document.getElementById("villageCanvas");
+  const tutorialOverlay = document.getElementById("tutorialOverlay");
+  const tutorialHighlight = document.getElementById("tutorialHighlight");
+  const tutorialCard = document.getElementById("tutorialCard");
+  const tutorialText = document.getElementById("tutorialText");
+  const tutorialProgress = document.getElementById("tutorialProgress");
+  const tutorialNext = document.getElementById("tutorialNext");
+  const tutorialSkip = document.getElementById("tutorialSkip");
+  const tutorialArrow = document.getElementById("tutorialArrow");
+
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+  function formatNumber(num) {
+    if (!Number.isFinite(num)) return "0";
+    if (Math.abs(num) < 1000) return num.toFixed(1).replace(/\.0$/, "");
+    const units = ["K", "M", "B", "T", "Qa", "Qi"];
+    let idx = -1;
+    let n = num;
+    while (Math.abs(n) >= 1000 && idx < units.length - 1) {
+      n /= 1000;
+      idx++;
+    }
+    return `${n.toFixed(2)}${units[idx]}`;
+  }
+
+  function formatExact(num) {
+    return Math.round(num * 100) / 100;
+  }
+
+  function iconSvg(key) {
+    const icons = {
+      ruhm: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f6d88b" d="M12 2l2.5 5 5.5.8-4 4 1 5.7-5-2.6-5 2.6 1-5.7-4-4 5.5-.8z"/></svg>`,
+      holz: `<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="3" fill="#b47a3b"/><circle cx="6" cy="12" r="2" fill="#8a5624"/></svg>`,
+      bretter: `<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="4" rx="2" fill="#c58a44"/><rect x="3" y="14" width="18" height="4" rx="2" fill="#a97535"/></svg>`,
+      stein: `<svg viewBox="0 0 24 24"><path fill="#9aa0a6" d="M4 14l4-8h8l4 8-4 4H8z"/></svg>`,
+      erz: `<svg viewBox="0 0 24 24"><path fill="#7d8a9b" d="M4 16l5-10h6l5 10-4 4H8z"/><circle cx="10" cy="13" r="1.5" fill="#c1c7d0"/></svg>`,
+      schwefel: `<svg viewBox="0 0 24 24"><path fill="#f2d25a" d="M6 16l6-10 6 10-6 4z"/></svg>`,
+      kraeuter: `<svg viewBox="0 0 24 24"><path fill="#6fc276" d="M7 17c4-1 7-5 9-10-5 2-8 4-9 10z"/><path fill="#4aa44b" d="M8 18c2-4 5-6 9-7-3 2-5 5-9 7z"/></svg>`,
+      alchemie: `<svg viewBox="0 0 24 24"><path fill="#78c4d4" d="M9 3h6v2h-1v4l4 7a3 3 0 0 1-3 4H9a3 3 0 0 1-3-4l4-7V5H9z"/></svg>`,
+      getreide: `<svg viewBox="0 0 24 24"><path fill="#e2c16d" d="M12 4l2 4-2 3-2-3z"/><path fill="#c8a34b" d="M12 11l2 4-2 3-2-3z"/></svg>`,
+      wasser: `<svg viewBox="0 0 24 24"><path fill="#5ab0e0" d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>`,
+      bier: `<svg viewBox="0 0 24 24"><rect x="6" y="6" width="10" height="12" rx="2" fill="#d29b2d"/><rect x="6" y="4" width="10" height="3" rx="1.5" fill="#f6f1d3"/><path d="M16 8h2a2 2 0 0 1 0 8h-2" stroke="#b27a20" stroke-width="2" fill="none"/></svg>`,
+      gold: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#f1c84c"/><circle cx="12" cy="12" r="4" fill="#e0a52b"/></svg>`,
+      moral: `<svg viewBox="0 0 24 24"><path fill="#f4b3b3" d="M4 10c0-3 2-5 5-5 2 0 3 1 3 2 0-1 1-2 3-2 3 0 5 2 5 5 0 5-8 9-8 9s-8-4-8-9z"/></svg>`,
+      verteidigung: `<svg viewBox="0 0 24 24"><path fill="#7aa0d6" d="M12 2l8 4v6c0 5-3 8-8 10-5-2-8-5-8-10V6z"/></svg>`,
+      fundstuecke: `<svg viewBox="0 0 24 24"><path fill="#b799ff" d="M12 3l4 6-4 12-4-12z"/></svg>`
+    };
+    return icons[key] || "";
+  }
+
+  function gainResource(currState, key, amount) {
+    if (!currState.resources[key]) currState.resources[key] = 0;
+    currState.resources[key] = clamp(currState.resources[key] + amount, 0, 1e12);
+    if (key === "ruhm") {
+      currState.totalRuhm += amount;
+    }
+  }
+
+  function spendResource(currState, key, amount) {
+    currState.resources[key] = clamp(currState.resources[key] - amount, 0, 1e12);
+  }
+
+  function hasResources(cost) {
+    return Object.entries(cost).every(([key, value]) => (state.resources[key] || 0) >= value);
+  }
+
+  function payCost(cost) {
+    Object.entries(cost).forEach(([key, value]) => spendResource(state, key, value));
+  }
+
+  function addLog(message) {
+    const entry = document.createElement("div");
+    entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+    logEl.prepend(entry);
+    while (logEl.children.length > 30) {
+      logEl.removeChild(logEl.lastChild);
+    }
+  }
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add("show");
+    setTimeout(() => toastEl.classList.remove("show"), 2400 * parseFloat(getComputedStyle(document.body).getPropertyValue("--motion")));
+  }
+
+  function getSeason() {
+    return seasons[state.seasonIndex % seasons.length];
+  }
+
+  function computeProduction() {
+    const base = Object.fromEntries(resources.map(r => [r.key, 0]));
+    buildingData.forEach((b) => {
+      const level = state.buildings[b.id]?.level || 0;
+      if (level <= 0) return;
+      const multiplier = 1 + (state.prestige.unlocked["node_1"] ? 0.05 : 0);
+      if (b.produces) {
+        Object.entries(b.produces).forEach(([key, value]) => {
+          base[key] += value * level * multiplier;
+        });
+      }
+      if (b.consumes) {
+        Object.entries(b.consumes).forEach(([key, value]) => {
+          base[key] -= value * level;
+        });
+      }
+    });
+
+    if (state.upgrades["up_1"]) {
+      base.ruhm += 0.2;
+    }
+
+    heroData.forEach((h) => {
+      const hero = state.heroes[h.id];
+      if (hero.recruited) {
+        const bonus = hero.level * 0.02;
+        base.ruhm += bonus;
+        if (h.role === "Wehr") base.verteidigung += bonus * 2;
+        if (h.role === "Markt") base.gold += bonus;
+      }
+    });
+
+    const season = getSeason();
+    Object.entries(season.mod).forEach(([key, mod]) => {
+      base[key] *= mod;
+    });
+
+    if (state.resources.bier > 50) {
+      base.moral += 0.2;
+    }
+
+    return base;
+  }
+
+  function renderResourceBar() {
+    const prod = computeProduction();
+    resourceBar.innerHTML = "";
+    resources.forEach((r) => {
+      const pill = document.createElement("div");
+      pill.className = "resource-pill tooltip";
+      pill.dataset.tip = `${r.label}: ${formatExact(state.resources[r.key] || 0)}\n+/s: ${formatExact(prod[r.key] || 0)}`;
+      pill.innerHTML = `<span style="width:18px;height:18px;display:inline-block;">${iconSvg(r.key)}</span> ${r.label}: <span>${formatNumber(state.resources[r.key] || 0)}</span>`;
+      resourceBar.appendChild(pill);
+    });
+    seasonTag.textContent = `${getSeason().name} · ${getSeason().flavor}`;
+    buffTag.textContent = state.resources.bier > 50 ? "Bierlaune aktiv" : "Keine aktiven Buffs";
+  }
+
+  function drawVillage() {
+    const ctx = villageCanvas.getContext("2d");
+    const ratio = window.devicePixelRatio || 1;
+    if (villageCanvas.width !== villageCanvas.clientWidth * ratio || villageCanvas.height !== villageCanvas.clientHeight * ratio) {
+      villageCanvas.width = villageCanvas.clientWidth * ratio;
+      villageCanvas.height = villageCanvas.clientHeight * ratio;
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const width = villageCanvas.clientWidth;
+    const height = villageCanvas.clientHeight;
+    ctx.clearRect(0, 0, width, height);
+    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, "#3f2f1c");
+    gradient.addColorStop(1, "#1f140b");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+
+    const tileW = 80;
+    const tileH = 40;
+    const cols = 6;
+    const rows = 3;
+    const offsetX = 120;
+    const offsetY = 40;
+    const season = getSeason();
+    const dayFactor = (Math.sin((state.seasonTime / 180) * Math.PI * 2) + 1) / 2;
+
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        const x = offsetX + col * tileW - row * tileW * 0.5;
+        const y = offsetY + row * tileH;
+        drawIsoTile(ctx, x, y, tileW, tileH, row + col);
+      }
+    }
+
+    buildingData.slice(0, 12).forEach((b, idx) => {
+      const level = state.buildings[b.id]?.level || 0;
+      if (level === 0) return;
+      const row = Math.floor(idx / cols);
+      const col = idx % cols;
+      const x = offsetX + col * tileW - row * tileW * 0.5;
+      const y = offsetY + row * tileH;
+      drawBuilding(ctx, b.id, x, y, level);
+    });
+
+    ctx.fillStyle = `rgba(20, 18, 24, ${0.35 - dayFactor * 0.2})`;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function drawIsoTile(ctx, x, y, w, h, index) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w / 2, 0);
+    ctx.lineTo(w, h / 2);
+    ctx.lineTo(w / 2, h);
+    ctx.closePath();
+    ctx.fillStyle = index % 2 === 0 ? "#3c2c18" : "#352413";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBuilding(ctx, id, x, y, level) {
+    const centerX = x + 40;
+    const baseY = y + 20;
+    ctx.save();
+    ctx.fillStyle = "#7a5a32";
+    ctx.fillRect(centerX - 10, baseY - 18, 20, 18);
+    ctx.fillStyle = "#d4b36a";
+    ctx.beginPath();
+    ctx.moveTo(centerX - 12, baseY - 18);
+    ctx.lineTo(centerX, baseY - 32);
+    ctx.lineTo(centerX + 12, baseY - 18);
+    ctx.closePath();
+    ctx.fill();
+
+    if (id === "holzfaeller") {
+      ctx.fillStyle = "#5d8a3a";
+      ctx.beginPath();
+      ctx.arc(centerX - 18, baseY - 10, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (id === "brauerei") {
+      ctx.fillStyle = "#c08a2b";
+      ctx.fillRect(centerX + 14, baseY - 12, 8, 10);
+      ctx.fillStyle = "#f6f1d3";
+      ctx.fillRect(centerX + 14, baseY - 16, 8, 4);
+    }
+    if (id === "schmiede") {
+      ctx.fillStyle = "#ffb347";
+      ctx.beginPath();
+      ctx.arc(centerX, baseY - 6, 3 + level * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (level >= 3) {
+      ctx.strokeStyle = "rgba(255,255,255,0.4)";
+      ctx.beginPath();
+      ctx.moveTo(centerX + 6, baseY - 28);
+      ctx.lineTo(centerX + 6, baseY - 40);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function renderVillage() {
+    villageGrid.innerHTML = "";
+    drawVillage();
+    buildingData.forEach((b) => {
+      const tile = document.createElement("div");
+      const cost = buildingCost(b.baseCost, state.buildings[b.id]?.level || 0);
+      const status = hasResources(cost) ? "good" : state.resources.ruhm > 0 ? "wait" : "blocked";
+      tile.className = `tile ${status}`;
+      const level = state.buildings[b.id]?.level || 0;
+      tile.innerHTML = `
+        <h4>${b.name}</h4>
+        <small>Stufe ${level}</small>
+        <small>${b.desc}</small>
+      `;
+      villageGrid.appendChild(tile);
+    });
+  }
+
+  function renderTabs() {
+    tabsEl.innerHTML = "";
+    tabContents.innerHTML = "";
+    tabs.forEach((label, index) => {
+      const btn = document.createElement("button");
+      btn.className = `tab-btn ${index === activeTab ? "active" : ""}`;
+      btn.textContent = `${index + 1 <= 9 ? `${index + 1}. ` : ""}${label}`;
+      btn.addEventListener("click", () => setTab(index));
+      tabsEl.appendChild(btn);
+
+      const content = document.createElement("div");
+      content.className = `tab-content ${index === activeTab ? "active" : ""}`;
+      content.dataset.tab = label;
+      tabContents.appendChild(content);
+    });
+    renderActiveTab();
+  }
+
+  function setTab(index) {
+    activeTab = index;
+    renderTabs();
+  }
+
+  function renderActiveTab() {
+    const label = tabs[activeTab];
+    const content = document.querySelector(`.tab-content[data-tab="${label}"]`);
+    if (!content) return;
+    content.innerHTML = "";
+    if (label === "Dorf") renderTownTab(content);
+    if (label === "Gebäude") renderBuildingsTab(content);
+    if (label === "Upgrades") renderUpgradesTab(content);
+    if (label === "Markt") renderMarketTab(content);
+    if (label === "Quests") renderQuestTab(content);
+    if (label === "Helden") renderHeroesTab(content);
+    if (label === "Verteidigung") renderDefenseTab(content);
+    if (label === "Prestige") renderPrestigeTab(content);
+    if (label === "Achievements") renderAchievementsTab(content);
+    if (label === "Stats") renderStatsTab(content);
+    if (label === "Einstellungen") renderSettingsTab(content);
+  }
+
+  function renderTownTab(content) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <h3>Herz von Sensbach</h3>
+      <div class="meta">Ruhm gesamt: ${formatNumber(state.totalRuhm)}</div>
+      <div class="meta">Aktive Welle: ${state.combat.wave}</div>
+      <div class="meta">Nächster Überfall in: ${Math.ceil(state.combat.timer)}s</div>
+      <div class="inline">
+        <button class="btn secondary" id="smartBuy">Smart Buy (A)</button>
+        <button class="btn secondary" id="triggerEvent">Zufalls-Event</button>
+      </div>
+    `;
+    content.appendChild(card);
+    card.querySelector("#smartBuy").addEventListener("click", smartBuy);
+    card.querySelector("#triggerEvent").addEventListener("click", () => triggerEvent(true));
+  }
+
+  function buildingCost(baseCost, level) {
+    const multiplier = Math.pow(1.15, level);
+    const cost = {};
+    Object.entries(baseCost).forEach(([key, value]) => {
+      cost[key] = Math.round(value * multiplier);
+    });
+    return cost;
+  }
+
+  function renderBuildingsTab(content) {
+    const list = document.createElement("div");
+    list.className = "list";
+    buildingData.forEach((b) => {
+      const level = state.buildings[b.id]?.level || 0;
+      const cost = buildingCost(b.baseCost, level);
+      const prodInfo = formatProduction(b);
+      const affordable = hasResources(cost);
+      const card = document.createElement("div");
+      card.className = `card tooltip ${affordable ? "good" : "blocked"}`;
+      card.dataset.tip = `${b.desc}\nKosten: ${Object.entries(cost).map(([k,v]) => `${k} ${v}`).join(", ")}\nEffekt: ${prodInfo}`;
+      card.dataset.building = b.id;
+      card.innerHTML = `
+        <h3>${b.name}</h3>
+        <div class="meta">Stufe ${level}</div>
+        <div class="meta">Produktion: ${prodInfo}</div>
+        <button class="btn" ${hasResources(cost) ? "" : "disabled"}>Bauen</button>
+      `;
+      card.querySelector("button").addEventListener("click", () => {
+        if (!hasResources(cost)) return;
+        payCost(cost);
+        state.buildings[b.id].level += 1;
+        addLog(`${b.name} ausgebaut. Stufe ${state.buildings[b.id].level}.`);
+        renderAll();
+      });
+      list.appendChild(card);
+    });
+    content.appendChild(list);
+  }
+
+  function formatProduction(building) {
+    const outputs = [];
+    if (building.produces) {
+      Object.entries(building.produces).forEach(([key, val]) => {
+        outputs.push(`+${val}/s ${key}`);
+      });
+    }
+    if (building.consumes) {
+      Object.entries(building.consumes).forEach(([key, val]) => {
+        outputs.push(`-${val}/s ${key}`);
+      });
+    }
+    return outputs.join(", ") || "-";
+  }
+
+  function renderUpgradesTab(content) {
+    const list = document.createElement("div");
+    list.className = "list";
+    upgradeData.forEach((up) => {
+      const owned = state.upgrades[up.id];
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <h3>${up.name}</h3>
+        <div class="meta">${up.desc}</div>
+        <div class="meta">Kategorie: ${up.category}</div>
+        <div class="meta">Kosten: ${Object.entries(up.cost).map(([k,v]) => `${k} ${v}`).join(", ") || "Kostenlos"}</div>
+        <button class="btn" ${owned ? "disabled" : ""}>${owned ? "Erforscht" : "Erforschen"}</button>
+      `;
+      card.querySelector("button").addEventListener("click", () => {
+        if (owned) return;
+        if (!hasResources(up.cost)) return;
+        payCost(up.cost);
+        state.upgrades[up.id] = true;
+        addLog(`Upgrade freigeschaltet: ${up.name}`);
+        renderAll();
+      });
+      list.appendChild(card);
+    });
+    content.appendChild(list);
+  }
+
+  function renderMarketTab(content) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `<h3>Markt von Sensbach</h3><div class="meta">Preise schwanken mit Nachfrage und Gerüchten.</div>`;
+    const list = document.createElement("div");
+    list.className = "list";
+    resources.forEach((res) => {
+      if (["ruhm", "moral", "verteidigung"].includes(res.key)) return;
+      const price = state.market.prices[res.key] || 1;
+      const row = document.createElement("div");
+      row.className = "card";
+      row.innerHTML = `
+        <h3><span style="width:18px;height:18px;display:inline-block;">${iconSvg(res.key)}</span> ${res.label}</h3>
+        <div class="meta">Preis: ${price.toFixed(2)} Gold</div>
+        <div class="inline">
+          <button class="btn secondary">Kaufen</button>
+          <button class="btn">Verkaufen</button>
+        </div>
+      `;
+      const [buyBtn, sellBtn] = row.querySelectorAll("button");
+      buyBtn.addEventListener("click", () => trade(res.key, true));
+      sellBtn.addEventListener("click", () => trade(res.key, false));
+      list.appendChild(row);
+    });
+    card.appendChild(list);
+    content.appendChild(card);
+  }
+
+  function trade(key, buying) {
+    const price = state.market.prices[key] || 1;
+    const amount = 10;
+    const fee = 1.05;
+    if (buying) {
+      const cost = amount * price * fee;
+      if (state.resources.gold < cost) return;
+      spendResource(state, "gold", cost);
+      gainResource(state, key, amount);
+      addLog(`Markt: Gekauft ${amount} ${key} für ${formatNumber(cost)} Gold.`);
+    } else {
+      if (state.resources[key] < amount) return;
+      spendResource(state, key, amount);
+      gainResource(state, "gold", amount * price * 0.95);
+      addLog(`Markt: Verkauft ${amount} ${key}.`);
+    }
+    state.stats.totalTrades += 1;
+    renderAll();
+  }
+
+  function renderQuestTab(content) {
+    const sections = [
+      { title: "Hauptquests", data: state.quests.main },
+      { title: "Nebenquests", data: state.quests.side },
+      { title: "Daily", data: state.quests.daily }
+    ];
+    sections.forEach((section) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<h3>${section.title}</h3>`;
+      section.data.forEach((quest) => {
+        const progress = getQuestProgress(quest);
+        const row = document.createElement("div");
+        row.className = "card";
+        row.innerHTML = `
+          <h3>${quest.title}</h3>
+          <div class="meta">${formatQuestGoal(quest.goal)}</div>
+          <div class="progress"><span style="width:${progress * 100}%"></span></div>
+          <div class="meta">Belohnung: ${formatQuestGoal(quest.reward)}</div>
+          <button class="btn" ${quest.completed || progress < 1 ? "disabled" : ""}>${quest.completed ? "Abgeschlossen" : "Einlösen"}</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => completeQuest(quest));
+        card.appendChild(row);
+      });
+      content.appendChild(card);
+    });
+  }
+
+  function formatQuestGoal(goal) {
+    return Object.entries(goal).map(([k, v]) => `${k} ${v}`).join(", ");
+  }
+
+  function getQuestProgress(quest) {
+    const [key, value] = Object.entries(quest.goal)[0];
+    if (buildingData.find(b => b.id === key)) {
+      return Math.min(1, (state.buildings[key]?.level || 0) / value);
+    }
+    return Math.min(1, (state.resources[key] || 0) / value);
+  }
+
+  function completeQuest(quest) {
+    if (quest.completed) return;
+    if (getQuestProgress(quest) < 1) return;
+    quest.completed = true;
+    Object.entries(quest.reward).forEach(([key, value]) => gainResource(state, key, value));
+    addLog(`Quest abgeschlossen: ${quest.title}`);
+    showToast("Quest belohnt!");
+    renderAll();
+  }
+
+  function renderHeroesTab(content) {
+    const list = document.createElement("div");
+    list.className = "list";
+    heroData.forEach((hero) => {
+      const heroState = state.heroes[hero.id];
+      const card = document.createElement("div");
+      card.className = "card";
+      const recruited = heroState.recruited;
+      card.innerHTML = `
+        <h3>${hero.name}</h3>
+        <div class="meta">Rolle: ${hero.role}</div>
+        <div class="meta">Level ${heroState.level} · EP ${heroState.exp.toFixed(0)}</div>
+        <div class="inline">
+          <button class="btn" ${recruited ? "disabled" : ""}>${recruited ? "Rekrutiert" : "Rekrutieren"}</button>
+          <button class="btn secondary">Trainieren</button>
+        </div>
+        <div class="meta">Ausrüstung: ${heroState.gear.map((g, idx) => g || `Slot ${idx + 1}`).join(" | ")}</div>
+      `;
+      const [recruitBtn, trainBtn] = card.querySelectorAll("button");
+      recruitBtn.addEventListener("click", () => {
+        if (recruited) return;
+        if (state.resources.ruhm < 200) return;
+        spendResource(state, "ruhm", 200);
+        heroState.recruited = true;
+        addLog(`${hero.name} schließt sich an.`);
+        renderAll();
+      });
+      trainBtn.addEventListener("click", () => {
+        if (!heroState.recruited) return;
+        if (state.resources.gold < 50) return;
+        spendResource(state, "gold", 50);
+        heroState.exp += 20;
+        if (heroState.exp >= heroState.level * 50) {
+          heroState.level += 1;
+          heroState.exp = 0;
+          showToast(`${hero.name} steigt auf Stufe ${heroState.level}!`);
+        }
+        renderAll();
+      });
+      list.appendChild(card);
+    });
+    content.appendChild(list);
+  }
+
+  function renderDefenseTab(content) {
+    const card = document.createElement("div");
+    card.className = "card";
+    const defensePower = calculateDefense();
+    card.innerHTML = `
+      <h3>Verteidigung</h3>
+      <div class="meta">Aktive Welle: ${state.combat.wave}</div>
+      <div class="meta">Defensivkraft: ${defensePower.toFixed(1)}</div>
+      <div class="meta">Schadensstand: ${state.combat.damage.toFixed(0)}%</div>
+      <div class="inline">
+        <button class="btn" id="repairNow">Sofort reparieren (50 Holz)</button>
+      </div>
+    `;
+    content.appendChild(card);
+    card.querySelector("#repairNow").addEventListener("click", () => {
+      if (state.resources.holz < 50) return;
+      spendResource(state, "holz", 50);
+      state.combat.damage = clamp(state.combat.damage - 20, 0, 100);
+      addLog("Die Palisaden werden repariert.");
+      renderAll();
+    });
+  }
+
+  function renderPrestigeTab(content) {
+    const card = document.createElement("div");
+    card.className = "card";
+    const available = calculatePrestige();
+    card.innerHTML = `
+      <h3>Legenden von Sensbach</h3>
+      <div class="meta">Prestige-Punkte: ${state.prestige.points - state.prestige.spent}</div>
+      <div class="meta">Verfügbar bei Reset: ${available}</div>
+      <button class="btn" id="prestigeBtn" ${available <= 0 ? "disabled" : ""}>Legende beginnen</button>
+    `;
+    content.appendChild(card);
+    card.querySelector("#prestigeBtn").addEventListener("click", () => doPrestige(available));
+
+    const tree = document.createElement("div");
+    tree.className = "list";
+    prestigeNodes.forEach((node) => {
+      const owned = state.prestige.unlocked[node.id];
+      const nodeCard = document.createElement("div");
+      nodeCard.className = "card";
+      nodeCard.innerHTML = `
+        <h3>${node.name}</h3>
+        <div class="meta">Ast: ${node.branch}</div>
+        <div class="meta">Effekt: ${node.effect}</div>
+        <div class="meta">Kosten: ${node.cost}</div>
+        <button class="btn" ${owned ? "disabled" : ""}>${owned ? "Erlernt" : "Freischalten"}</button>
+      `;
+      nodeCard.querySelector("button").addEventListener("click", () => {
+        if (owned) return;
+        if (state.prestige.points - state.prestige.spent < node.cost) return;
+        state.prestige.spent += node.cost;
+        state.prestige.unlocked[node.id] = true;
+        showToast(`${node.name} aktiviert.`);
+        renderAll();
+      });
+      tree.appendChild(nodeCard);
+    });
+    content.appendChild(tree);
+  }
+
+  function renderAchievementsTab(content) {
+    const list = document.createElement("div");
+    list.className = "list";
+    state.achievements.forEach((ach) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <h3>${ach.name}</h3>
+        <div class="meta">${ach.desc}</div>
+        <div class="meta">${ach.unlocked ? "Freigeschaltet" : "Gesperrt"}</div>
+      `;
+      list.appendChild(card);
+    });
+    content.appendChild(list);
+  }
+
+  function renderStatsTab(content) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <h3>Statistiken</h3>
+      <div class="stat-grid">
+        <div class="card">Klicks: ${state.stats.totalClicks}</div>
+        <div class="card">Trades: ${state.stats.totalTrades}</div>
+        <div class="card">Events: ${state.stats.totalEvents}</div>
+        <div class="card">Wellen überstanden: ${state.stats.totalWaves}</div>
+        <div class="card">Ruhm gesamt: ${formatNumber(state.totalRuhm)}</div>
+      </div>
+    `;
+    content.appendChild(card);
+  }
+
+  function renderSettingsTab(content) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <h3>Einstellungen</h3>
+      <div class="inline">
+        <button class="btn secondary" id="saveNow">Jetzt speichern</button>
+        <button class="btn secondary" id="exportSave">Export (S)</button>
+        <button class="btn secondary" id="importSave">Import (I)</button>
+        <button class="btn danger" id="resetGame">Alles zurücksetzen</button>
+      </div>
+      <div class="inline">
+        <label class="toggle">UI-Skala: <input type="range" id="uiScale" min="0.8" max="1.3" step="0.01" value="${state.settings.uiScale}"></label>
+        <label class="toggle">Reduced Motion <input type="checkbox" id="reducedMotion" ${state.settings.reducedMotion ? "checked" : ""}></label>
+      </div>
+      <div class="inline">
+        <button class="btn secondary" id="restartTutorial">Tutorial erneut starten</button>
+        <label class="toggle">Alle Hinweise deaktivieren <input type="checkbox" id="disableHints" ${state.tutorial.hintsDisabled ? "checked" : ""}></label>
+      </div>
+    `;
+    content.appendChild(card);
+    card.querySelector("#saveNow").addEventListener("click", save);
+    card.querySelector("#exportSave").addEventListener("click", openExport);
+    card.querySelector("#importSave").addEventListener("click", openImport);
+    card.querySelector("#resetGame").addEventListener("click", resetGameFlow);
+    card.querySelector("#uiScale").addEventListener("input", (event) => {
+      state.settings.uiScale = parseFloat(event.target.value);
+      applySettings();
+    });
+    card.querySelector("#reducedMotion").addEventListener("change", (event) => {
+      state.settings.reducedMotion = event.target.checked;
+      applySettings();
+    });
+    card.querySelector("#restartTutorial").addEventListener("click", () => {
+      state.tutorial.active = true;
+      state.tutorial.step = 0;
+      updateTutorial(true);
+    });
+    card.querySelector("#disableHints").addEventListener("change", (event) => {
+      state.tutorial.hintsDisabled = event.target.checked;
+      updateHints();
+    });
+  }
+
+  function applySettings() {
+    document.documentElement.style.setProperty("--scale", state.settings.uiScale);
+    document.body.classList.toggle("reduce-motion", state.settings.reducedMotion);
+  }
+
+  function renderAll() {
+    renderResourceBar();
+    renderVillage();
+    renderTabs();
+    populationEl.textContent = `Bewohner: ${12 + totalBuildingLevels()}`;
+    quipEl.textContent = `"${quips[Math.floor(Math.random() * quips.length)]}"`;
+    updateHints();
+    updateTutorial();
+  }
+
+  function totalBuildingLevels() {
+    return Object.values(state.buildings).reduce((sum, b) => sum + b.level, 0);
+  }
+
+  function smartBuy() {
+    const availableBuildings = buildingData
+      .map(b => ({
+        b,
+        cost: buildingCost(b.baseCost, state.buildings[b.id]?.level || 0)
+      }))
+      .filter(entry => hasResources(entry.cost));
+
+    if (availableBuildings.length > 0) {
+      availableBuildings.sort((a, b) => totalCost(a.cost) - totalCost(b.cost));
+      const pick = availableBuildings[0];
+      payCost(pick.cost);
+      state.buildings[pick.b.id].level += 1;
+      showToast(`Smart Buy: ${pick.b.name} ausgebaut.`);
+      renderAll();
+      return;
+    }
+
+    const upgrade = upgradeData.find(up => !state.upgrades[up.id] && hasResources(up.cost));
+    if (upgrade) {
+      payCost(upgrade.cost);
+      state.upgrades[upgrade.id] = true;
+      showToast(`Smart Buy: Upgrade ${upgrade.name}.`);
+      renderAll();
+      return;
+    }
+
+    showToast("Smart Buy: Nichts zu kaufen.");
+  }
+
+  function updateHints() {
+    if (state.tutorial.hintsDisabled) {
+      hintBox.textContent = "Hinweise sind deaktiviert.";
+      return;
+    }
+    if (state.resources.holz > 30 && (state.buildings.saegewerk?.level || 0) === 0) {
+      hintBox.textContent = "Hinweis: Mit einem Sägewerk wird aus Holz Fortschritt.";
+      return;
+    }
+    if (state.resources.getreide > 40 && (state.buildings.brauerei?.level || 0) === 0) {
+      hintBox.textContent = "Hinweis: Getreide + Wasser = Bier. Bier = Moral.";
+      return;
+    }
+    if (state.resources.verteidigung < 20 && state.combat.wave > 2) {
+      hintBox.textContent = "Hinweis: Goblins hassen niedrige Palisaden.";
+      return;
+    }
+    hintBox.textContent = "Hinweis: Klicke „Anpacken!“ oder nutze Smart Buy für Fortschritt.";
+  }
+
+  function updateTutorial(force = false) {
+    if (!state.tutorial.active) {
+      tutorialOverlay.style.display = "none";
+      return;
+    }
+    const step = tutorialSteps[state.tutorial.step];
+    if (!step) {
+      state.tutorial.active = false;
+      tutorialOverlay.style.display = "none";
+      return;
+    }
+    if (step.done() && !force) {
+      tutorialNext.disabled = false;
+    } else {
+      tutorialNext.disabled = !step.done();
+    }
+    tutorialText.textContent = step.text;
+    tutorialProgress.textContent = `Schritt ${state.tutorial.step + 1}/${tutorialSteps.length}`;
+    tutorialOverlay.style.display = "flex";
+    positionTutorial(step.selector);
+  }
+
+  function positionTutorial(selector) {
+    const target = document.querySelector(selector);
+    if (!target) {
+      tutorialHighlight.style.display = "none";
+      tutorialArrow.style.display = "none";
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const padding = 8;
+    tutorialHighlight.style.display = "block";
+    tutorialHighlight.style.left = `${rect.left - padding}px`;
+    tutorialHighlight.style.top = `${rect.top - padding}px`;
+    tutorialHighlight.style.width = `${rect.width + padding * 2}px`;
+    tutorialHighlight.style.height = `${rect.height + padding * 2}px`;
+    tutorialArrow.style.display = "block";
+    tutorialArrow.style.left = `${rect.left + rect.width + 8}px`;
+    tutorialArrow.style.top = `${rect.top + rect.height / 2 - 10}px`;
+  }
+
+  function totalCost(cost) {
+    return Object.values(cost).reduce((sum, value) => sum + value, 0);
+  }
+
+  function gameTick(delta) {
+    const prod = computeProduction();
+    Object.entries(prod).forEach(([key, value]) => {
+      gainResource(state, key, value * delta);
+    });
+
+    state.combat.timer -= delta;
+    if (state.combat.timer <= 0) {
+      handleCombatWave();
+      state.combat.timer = 60;
+    }
+
+    state.seasonTime += delta;
+    if (state.seasonTime >= 180) {
+      state.seasonTime = 0;
+      state.seasonIndex = (state.seasonIndex + 1) % seasons.length;
+      addLog(`Die Jahreszeit wechselt: ${getSeason().name}.`);
+    }
+
+    updateMarket();
+    checkAchievements();
+  }
+
+  function updateMarket() {
+    resources.forEach((res) => {
+      if (res.key === "ruhm" || res.key === "moral" || res.key === "verteidigung") return;
+      const change = (Math.random() - 0.5) * 0.05;
+      state.market.prices[res.key] = clamp((state.market.prices[res.key] || 1) + change, 0.2, 5);
+    });
+  }
+
+  function checkAchievements() {
+    state.achievements.forEach((ach) => {
+      if (!ach.unlocked && state.totalRuhm >= ach.threshold) {
+        ach.unlocked = true;
+        showToast(`Achievement: ${ach.name}`);
+      }
+    });
+  }
+
+  function handleCombatWave() {
+    const defense = calculateDefense();
+    const attack = 10 + state.combat.wave * 2 + (state.combat.wave % state.combat.bossEvery === 0 ? 20 : 0);
+    if (defense >= attack) {
+      gainResource(state, "ruhm", 20 + state.combat.wave * 2);
+      gainResource(state, "gold", 10);
+      addLog(`Welle ${state.combat.wave} abgewehrt!`);
+      state.stats.totalWaves += 1;
+    } else {
+      const loss = Math.min(state.resources.gold, 20 + state.combat.wave * 2);
+      spendResource(state, "gold", loss);
+      state.resources.moral = clamp(state.resources.moral - 5, 0, 1000);
+      state.combat.damage = clamp(state.combat.damage + 10, 0, 100);
+      addLog(`Welle ${state.combat.wave} überrannt. Gold verloren.`);
+      document.body.classList.add("shake");
+      setTimeout(() => document.body.classList.remove("shake"), 400);
+    }
+    state.combat.wave += 1;
+  }
+
+  function calculateDefense() {
+    return (state.resources.verteidigung || 0) + totalBuildingLevels() * 0.5 + heroData.reduce((sum, h) => sum + (state.heroes[h.id].recruited ? state.heroes[h.id].level * 2 : 0), 0);
+  }
+
+  function calculatePrestige() {
+    return Math.floor(Math.sqrt(state.totalRuhm / 1000));
+  }
+
+  function doPrestige(points) {
+    if (!confirm("Wirklich eine Legende beginnen? Dein Dorf wird zurückgesetzt.")) return;
+    state.prestige.points += points;
+    const keep = state.prestige.unlocked;
+    state = stateDefaults();
+    state.prestige.unlocked = keep;
+    state.prestige.points = points;
+    state.prestige.spent = 0;
+    showToast("Eine neue Legende beginnt.");
+    renderAll();
+  }
+
+  function triggerEvent(forced = false) {
+    if (!forced && Math.random() > 0.02) return;
+    const event = eventData[Math.floor(Math.random() * eventData.length)];
+    openModal(`
+      <h3>${event.title}</h3>
+      <p>${event.text}</p>
+      <div class="inline">
+        ${event.choices.map((choice, idx) => `<button class="btn" data-choice="${idx}">${choice.text}</button>`).join("")}
+      </div>
+    `);
+    modalContent.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const choice = event.choices[btn.dataset.choice];
+        choice.effect(state);
+        state.stats.totalEvents += 1;
+        closeModal();
+        renderAll();
+      });
+    });
+  }
+
+  function openModal(html) {
+    modalContent.innerHTML = html;
+    modalBackdrop.style.display = "flex";
+  }
+
+  function closeModal() {
+    modalBackdrop.style.display = "none";
+    modalContent.innerHTML = "";
+  }
+
+  function encodeSave(data) {
+    const json = JSON.stringify(data);
+    const bytes = new TextEncoder().encode(json);
+    let binary = "";
+    bytes.forEach((byte) => {
+      binary += String.fromCharCode(byte);
+    });
+    return btoa(binary);
+  }
+
+  function decodeSave(encoded) {
+    const binary = atob(encoded);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json);
+  }
+
+  function save() {
+    localStorage.setItem(SAVE_KEY, encodeSave(state));
+    showToast("Spiel gespeichert.");
+  }
+
+  function load() {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    try {
+      const parsed = decodeSave(raw);
+      state = migrateSave(parsed);
+      applySettings();
+      showToast("Save geladen.");
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function migrateSave(save) {
+    const migrated = { ...stateDefaults(), ...save };
+    if (!save.saveVersion || save.saveVersion < SAVE_VERSION) {
+      migrated.saveVersion = SAVE_VERSION;
+    }
+    return migrated;
+  }
+
+  function openExport() {
+    openModal(`
+      <h3>Export</h3>
+      <textarea rows="6">${encodeSave(state)}</textarea>
+      <button class="btn" id="closeExport">Schließen</button>
+    `);
+    document.getElementById("closeExport").addEventListener("click", closeModal);
+  }
+
+  function openImport() {
+    openModal(`
+      <h3>Import</h3>
+      <textarea rows="6" id="importText"></textarea>
+      <button class="btn" id="applyImport">Importieren</button>
+      <button class="btn secondary" id="cancelImport">Abbrechen</button>
+    `);
+    document.getElementById("cancelImport").addEventListener("click", closeModal);
+    document.getElementById("applyImport").addEventListener("click", () => {
+      const value = document.getElementById("importText").value.trim();
+      try {
+        const parsed = decodeSave(value);
+        state = migrateSave(parsed);
+        save();
+        closeModal();
+        showToast("Import erfolgreich.");
+        renderAll();
+      } catch (err) {
+        showToast("Import fehlgeschlagen.");
+      }
+    });
+  }
+
+  function resetGameFlow() {
+    if (!confirm("Wirklich alles löschen?")) return;
+    openModal(`
+      <h3>Reset bestätigen</h3>
+      <p class="warning">Tippe RESET, um alles zu löschen.</p>
+      <input id="resetInput" placeholder="RESET">
+      <div class="inline">
+        <button class="btn danger" id="confirmReset">Alles löschen</button>
+        <button class="btn secondary" id="cancelReset">Abbrechen</button>
+      </div>
+    `);
+    document.getElementById("cancelReset").addEventListener("click", closeModal);
+    document.getElementById("confirmReset").addEventListener("click", () => {
+      const value = document.getElementById("resetInput").value;
+      if (value !== "RESET") {
+        showToast("Bitte RESET tippen.");
+        return;
+      }
+      localStorage.removeItem(SAVE_KEY);
+      state = stateDefaults();
+      applySettings();
+      closeModal();
+      renderAll();
+      showToast("Zurückgesetzt.");
+    });
+  }
+
+  function handleClick() {
+    const baseGain = 1 + (state.upgrades["up_1"] ? 1 : 0);
+    gainResource(state, "ruhm", baseGain);
+    state.stats.totalClicks += 1;
+    if (Math.random() < 0.05) {
+      gainResource(state, "fundstuecke", 1);
+      addLog("Du findest ein Fundstück zwischen den Bohlen.");
+    }
+    renderAll();
+  }
+
+  function initDailyQuests() {
+    state.quests.daily = [
+      { id: `daily_${Date.now()}`, title: "Bierlaune", goal: { bier: 40 }, reward: { moral: 10 }, completed: false },
+      { id: `daily_${Date.now() + 1}`, title: "Kleines Holz", goal: { holz: 80 }, reward: { bretter: 20 }, completed: false }
+    ];
+  }
+
+  function setupEvents() {
+    mainClick.addEventListener("click", handleClick);
+    startButton.addEventListener("click", () => {
+      startOverlay.style.display = "none";
+    });
+    startReset.addEventListener("click", resetGameFlow);
+    tutorialNext.addEventListener("click", () => {
+      const step = tutorialSteps[state.tutorial.step];
+      if (step && step.done()) {
+        state.tutorial.step += 1;
+        updateTutorial(true);
+      }
+    });
+    tutorialSkip.addEventListener("click", () => {
+      state.tutorial.active = false;
+      tutorialOverlay.style.display = "none";
+    });
+    modalBackdrop.addEventListener("click", (event) => {
+      if (event.target === modalBackdrop) closeModal();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === " ") {
+        event.preventDefault();
+        handleClick();
+      }
+      if (event.key >= "1" && event.key <= "9") {
+        const idx = parseInt(event.key, 10) - 1;
+        if (idx < tabs.length) setTab(idx);
+      }
+      if (event.key.toLowerCase() === "a") smartBuy();
+      if (event.key.toLowerCase() === "s") openExport();
+      if (event.key.toLowerCase() === "i") openImport();
+      if (event.key === "Escape") closeModal();
+    });
+    window.addEventListener("beforeunload", save);
+    window.addEventListener("resize", () => {
+      renderVillage();
+      updateTutorial();
+    });
+  }
+
+  function init() {
+    load();
+    initDailyQuests();
+    applySettings();
+    renderAll();
+    setupEvents();
+    addLog("Sensbach erwacht. Du auch? Hoffentlich.");
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const delta = (now - lastTime) / 1000;
+    lastTime = now;
+    gameTick(delta);
+    requestAnimationFrame(loop);
+  }
+
+  init();
+  requestAnimationFrame(loop);
+  setInterval(save, 5000);
+  setInterval(() => triggerEvent(false), 10000);
+</script>
+</body>
+</html>
